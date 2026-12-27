@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ACO内部数据公示查询</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; background:#f5f6f8; color:#1a1a1a; }
+  header { position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid #e6e8eb; padding:14px 16px 10px; }
+  h1 { font-size:20px; font-weight:700; letter-spacing:.5px; }
+  .sub { font-size:12.5px; color:#8a8f98; margin-top:3px; }
+  .tools { display:flex; gap:8px; margin-top:10px; }
+  .tools input { flex:1; border:1px solid #dfe3e8; border-radius:10px; padding:9px 12px; font-size:14px; outline:none; background:#f8f9fa; }
+  .tools input:focus { border-color:#2f7cf6; background:#fff; }
+  .tools button { border:1px solid #dfe3e8; background:#fff; border-radius:10px; padding:0 12px; font-size:13px; color:#333; cursor:pointer; white-space:nowrap; }
+  main { padding:12px 12px 40px; max-width:860px; margin:0 auto; }
+  .team { background:#fff; border-radius:14px; margin-bottom:10px; box-shadow:0 1px 3px rgba(20,30,50,.05); overflow:hidden; }
+  .node { display:flex; align-items:center; gap:7px; padding:9px 10px; cursor:pointer; user-select:none; }
+  .node:active { background:#f2f6ff; }
+  .arrow { width:16px; flex:none; text-align:center; font-size:11px; color:#9aa1ab; transition:transform .15s; }
+  .open > .node .arrow { transform:rotate(90deg); }
+  .leaf .arrow { visibility:hidden; }
+  .name { font-size:14.5px; font-weight:500; word-break:break-all; }
+  .badge { flex:none; font-size:10.5px; padding:1.5px 7px; border-radius:20px; font-weight:600; }
+  .b-founder { background:#fdf0d5; color:#9a6a00; border:1px solid #f0d48a; }
+  .b-super { background:#e3edff; color:#205ec4; border:1px solid #b9d0fb; }
+  .b-partner { background:#eef0f2; color:#6b7280; border:1px solid #dde1e6; }
+  .cnt { flex:none; margin-left:auto; font-size:12px; color:#9aa1ab; }
+  .kids { display:none; margin-left:17px; border-left:1px solid #e8ebef; padding-left:6px; }
+  .open > .kids { display:block; }
+  .team > .node { padding:13px 12px; }
+  .team > .node .name { font-size:16px; font-weight:700; }
+  .hit { background:#fff3bf !important; border-radius:8px; }
+  .hitname { color:#c2255c; font-weight:700; }
+  #noresult { display:none; text-align:center; color:#9aa1ab; padding:26px 0; font-size:14px; }
+  footer { text-align:center; color:#b6bcc4; font-size:12px; padding:0 0 26px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="logo.png" alt="ACO" style="height:30px;width:auto;vertical-align:-7px;margin-right:9px">ACO内部数据公示查询</h1>
+  <div class="sub" id="summary">加载中…</div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜索姓名，自动展开所在团队">
+    <button id="expandAll">全部展开</button>
+    <button id="collapseAll">全部收起</button>
+    <button id="shareBtn">分享</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="noresult">没有找到这个名字</div>
+<footer>点击任意姓名，可逐层展开 / 收起其下级</footer>
+<script>
+const app = document.getElementById('app');
+const summaryEl = document.getElementById('summary');
+let forest = [];
+
+function badge(t){
+  if(t==='创始') return '<span class="badge b-founder">创始</span>';
+  if(t==='超级') return '<span class="badge b-super">超级</span>';
+  if(t==='合伙') return '<span class="badge b-partner">合伙</span>';
+  return '';
+}
+function size(node){ return node.cnt !== undefined ? node.cnt : 1 + node.c.reduce((a,c)=>a+size(c),0); }
+
+function renderNode(node, isRoot){
+  const wrap = document.createElement('div');
+  if(isRoot) wrap.className = 'team';
+  const hasKids = node.c && node.c.length > 0;
+  if(!hasKids) wrap.classList.add('leaf');
+  const head = document.createElement('div');
+  head.className = 'node';
+  head.innerHTML = '<span class="arrow">▶</span><span class="name"></span>' + badge(node.t) +
+    (hasKids ? '<span class="cnt">' + size(node) + ' 人</span>' : '');
+  head.querySelector('.name').textContent = node.n;
+  head.addEventListener('click', () => { if(hasKids) wrap.classList.toggle('open'); });
+  wrap.appendChild(head);
+  wrap._node = node;
+  if(hasKids){
+    const kids = document.createElement('div');
+    kids.className = 'kids';
+    node.c.forEach(c => kids.appendChild(renderNode(c, false)));
+    wrap.appendChild(kids);
+  }
+  return wrap;
+}
+
+fetch('tree.json?v=' + Date.now()).then(r => r.json()).then(data => {
+  forest = data;
+  const total = data.reduce((a,t)=>a+size(t),0);
+  summaryEl.textContent = '共 ' + data.length + ' 个团队 · ' + total + ' 人（按推荐关系归属，点开可逐层查看）';
+  data.forEach(t => app.appendChild(renderNode(t, true)));
+});
+
+document.getElementById('expandAll').addEventListener('click', () => {
+  document.querySelectorAll('.team, .kids').forEach(el => el.parentElement.classList && el.classList.add('open'));
+  document.querySelectorAll('div').forEach(el => { if(el.querySelector(':scope > .node')) el.classList.add('open'); });
+});
+document.getElementById('collapseAll').addEventListener('click', () => {
+  document.querySelectorAll('.open').forEach(el => el.classList.remove('open'));
+  clearHit();
+});
+
+function clearHit(){
+  document.querySelectorAll('.hit').forEach(el => el.classList.remove('hit'));
+  document.querySelectorAll('.hitname').forEach(el => el.classList.remove('hitname'));
+}
+const q = document.getElementById('q');
+let timer = null;
+q.addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(doSearch, 250);
+});
+function doSearch(){
+  clearHit();
+  const kw = q.value.trim().toLowerCase().replace(/\s/g,'');
+  document.getElementById('noresult').style.display = 'none';
+  if(!kw) return;
+  let first = null, found = 0;
+  document.querySelectorAll('.node').forEach(head => {
+    const nameEl = head.querySelector('.name');
+    const raw = nameEl.textContent.toLowerCase().replace(/\s/g,'');
+    if(raw === kw || raw.includes(kw)){
+      found++;
+      head.classList.add('hit'); nameEl.classList.add('hitname');
+      let el = head.parentElement;
+      while(el && el !== app){
+        el.classList.add('open');
+        el = el.parentElement;
+      }
+      if(!first) first = head;
+    }
+  });
+  if(first){ first.scrollIntoView({block:'center', behavior:'smooth'}); }
+  else { document.getElementById('noresult').style.display = 'block'; }
+}
+</script>
+
+<script>
+document.getElementById('shareBtn').addEventListener('click', async () => {
+  const url = 'https://acoahei.github.io/aco-teams/enter.html';
+  const title = 'ACO内部数据公示查询';
+  if (navigator.share) { try { await navigator.share({ title, url }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(url); alert('链接已复制，去微信粘贴发送即可'); } catch (e) { prompt('复制这条链接：', url); } }
+});
+</script>
+</body>
+</html>
