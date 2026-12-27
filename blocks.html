@@ -45,6 +45,7 @@
     <input id="q" type="search" placeholder="搜索姓名，自动展开所在团队">
     <button id="expandAll">全部展开</button>
     <button id="collapseAll">全部收起</button>
+    <button id="shareBtn">分享</button>
   </div>
 </header>
 <main id="app"></main>
@@ -134,6 +135,15 @@ function doSearch(){
   if(first){ first.scrollIntoView({block:'center', behavior:'smooth'}); }
   else { document.getElementById('noresult').style.display = 'block'; }
 }
+</script>
+
+<script>
+document.getElementById('shareBtn').addEventListener('click', async () => {
+  const url = 'https://acoahei.github.io/aco-teams/enter.html';
+  const title = 'ACO内部数据公示查询';
+  if (navigator.share) { try { await navigator.share({ title, url }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(url); alert('链接已复制，去微信粘贴发送即可'); } catch (e) { prompt('复制这条链接：', url); } }
+});
 </script>
 </body>
 </html>
