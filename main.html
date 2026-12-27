@@ -72,7 +72,7 @@ function renderNode(node, isRoot){
   const head = document.createElement('div');
   head.className = 'node';
   head.innerHTML = '<span class="arrow">▶</span><span class="name"></span>' + badge(node.t) +
-    (hasKids ? '<span class="cnt">' + size(node) + ' 人</span>' : '');
+    (hasKids ? '<span class="cnt">' + size(node).toLocaleString('en-US') + ' 人</span>' : '');
   head.querySelector('.name').textContent = node.n;
   head.addEventListener('click', () => { if(hasKids) wrap.classList.toggle('open'); });
   wrap.appendChild(head);
