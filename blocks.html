@@ -89,7 +89,7 @@ function renderNode(node, isRoot){
 fetch('tree-blocks.json?v=' + Date.now()).then(r => r.json()).then(data => {
   forest = data;
   const total = data.reduce((a,t)=>a+size(t),0);
-  summaryEl.textContent = '共 ' + data.length + ' 个团队 · ' + total + ' 人（按推荐关系归属，点开可逐层查看）';
+  summaryEl.textContent = '共 ' + data.length + ' 个团队 · ' + total.toLocaleString('en-US') + ' 人（按推荐关系归属，点开可逐层查看）';
   data.forEach(t => app.appendChild(renderNode(t, true)));
 });
 
@@ -137,13 +137,38 @@ function doSearch(){
 }
 </script>
 
+
+<div id="sharePanel" style="display:none;position:fixed;inset:0;background:rgba(10,15,25,.55);z-index:99;align-items:center;justify-content:center;padding:20px">
+  <div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:340px;width:100%;text-align:center">
+    <div style="font-size:16px;font-weight:700;margin-bottom:8px">分享链接</div>
+    <div style="font-size:13px;color:#666;margin-bottom:12px" id="shareHint">点「复制链接」，再去微信粘贴发送</div>
+    <input id="shareUrl" readonly style="width:100%;border:1px solid #dfe3e8;border-radius:10px;padding:11px;font-size:13px;background:#f8f9fa;color:#205ec4;box-sizing:border-box" value="">
+    <button id="shareCopy" style="margin-top:14px;width:100%;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:12px 0;font-size:15px;font-weight:600">复制链接</button>
+    <button id="shareClose" style="margin-top:8px;width:100%;background:#fff;color:#333;border:1px solid #dfe3e8;border-radius:10px;padding:11px 0;font-size:14px">关闭</button>
+  </div>
+</div>
 <script>
-document.getElementById('shareBtn').addEventListener('click', async () => {
-  const url = 'https://acoahei.github.io/aco-teams/enter.html';
-  const title = 'ACO内部数据公示查询';
-  if (navigator.share) { try { await navigator.share({ title, url }); } catch (e) {} }
-  else { try { await navigator.clipboard.writeText(url); alert('链接已复制，去微信粘贴发送即可'); } catch (e) { prompt('复制这条链接：', url); } }
-});
+(function(){
+  var url = 'https://acoahei.github.io/aco-teams/enter.html';
+  var panel = document.getElementById('sharePanel');
+  var input = document.getElementById('shareUrl');
+  var hint = document.getElementById('shareHint');
+  input.value = url;
+  function openPanel(){ panel.style.display = 'flex'; setTimeout(function(){ try{ input.focus(); input.select(); }catch(e){} }, 60); }
+  document.getElementById('shareBtn').addEventListener('click', async function(){
+    if (navigator.share) { try { await navigator.share({ title: 'ACO内部数据公示查询', url: url }); return; } catch(e) { if (e && e.name === 'AbortError') return; } }
+    openPanel();
+  });
+  document.getElementById('shareCopy').addEventListener('click', function(){
+    input.focus(); input.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch(e) {}
+    if (navigator.clipboard) { navigator.clipboard.writeText(url).then(function(){ hint.textContent = '已复制，去微信粘贴发送即可'; }).catch(function(){}); }
+    hint.textContent = ok ? '已复制，去微信粘贴发送即可' : '已全选，长按复制后去微信粘贴发送';
+  });
+  document.getElementById('shareClose').addEventListener('click', function(){ panel.style.display = 'none'; });
+  panel.addEventListener('click', function(e){ if (e.target === panel) panel.style.display = 'none'; });
+})();
 </script>
 </body>
 </html>
